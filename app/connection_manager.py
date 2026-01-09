@@ -43,3 +43,6 @@ class ConnectionManager:
             })
         except Exception:
             await self.disconnect_user(user_id)
+
+
+manager: ConnectionManager = ConnectionManager()
