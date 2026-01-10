@@ -1,6 +1,7 @@
 from fastapi import WebSocket, WebSocketDisconnect
 
 from connection_manager import manager
+from connection_manager.websocket_message import WebSocketMessage
 
 
 async def handle_websocket(websocket: WebSocket,
@@ -10,10 +11,11 @@ async def handle_websocket(websocket: WebSocket,
     try:
         while True:
             data = await websocket.receive_text()
+            print(data)
 
             # ===Here will be bot logic===
-            await manager.send_message(connected_user_id,
-                                       data)
+            await manager.send_message(WebSocketMessage("Бойся машрумовна"),
+                                       connected_user_id)
             # ============================
     except WebSocketDisconnect:
-        manager.disconnect_user(connected_user_id)
+        await manager.disconnect_user(connected_user_id)
