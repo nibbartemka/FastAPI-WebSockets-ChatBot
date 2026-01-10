@@ -7,5 +7,5 @@ from .message_sender import WebSocketMessageSender
 manager: ConnectionManager = ConnectionManager(
     MemoryConnectionRepository(),
     UUIdGenerator,
-    WebSocketMessageSender
+    WebSocketMessageSender()
 )
