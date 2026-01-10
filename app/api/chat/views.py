@@ -5,7 +5,7 @@ from fastapi import APIRouter, WebSocket, Path
 from .handlers import handle_websocket
 
 
-router: APIRouter = APIRouter(tags=["chat"])
+router: APIRouter = APIRouter(prefix="/chat")
 
 
 @router.websocket("/")
