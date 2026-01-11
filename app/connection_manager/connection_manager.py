@@ -1,7 +1,8 @@
 from fastapi import WebSocket
 
 from .connection_repository import ConnectionRepository
-from .message_sender import WebSocketMessageSender, Connection
+from .message_repository import MessageRepository
+from .message_sender import WebSocketMessageSender
 from .id_generator import IdGenerator
 from .websocket_message import WebSocketMessage
 
@@ -12,10 +13,12 @@ class ConnectionManager:
         repository: ConnectionRepository,
         id_generator: IdGenerator,
         message_sender: WebSocketMessageSender,
+        message_repository: MessageRepository
     ) -> None:
         self.repository = repository
         self.id_generator = id_generator
         self.message_sender = message_sender
+        self.message_repository = message_repository
 
     async def connect_user(self, websocket: WebSocket,
                            user_id: str = None) -> str:
@@ -34,13 +37,20 @@ class ConnectionManager:
                            user_id: str) -> None:
         socket: WebSocket = await self.repository.get_socket(user_id)
         if socket:
-            await self.message_sender.send_personal(user_id, socket, message)
+            await self.message_repository.save_message(user_id, message)
+            await self.message_sender.send_personal(socket, message)
 
     async def broadcast(self, message: WebSocketMessage,
                         user_ids: list[str]) -> None:
-        connections: list[Connection] = [
-            (user_id, socket) for user_id in user_ids
+        sockets: list[WebSocket] = [
+            socket for user_id in user_ids
             if (socket := await self.repository.get_socket(user_id))
         ]
 
-        await self.message_sender.send_broadcast(message, connections)
+        for user_id in user_ids:
+            await self.message_repository.save_message(user_id, message)
+
+        await self.message_sender.send_broadcast(message, sockets)
+
+    async def get_messages(self, user_id: str) -> list[WebSocketMessage]:
+        return await self.message_repository.get_messages(user_id)

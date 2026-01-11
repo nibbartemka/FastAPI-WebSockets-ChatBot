@@ -1,7 +1,9 @@
 from abc import ABC, abstractmethod
 from asyncio import Lock as AsyncLock
+import json
 
 from .websocket_message import WebSocketMessage
+from redis_client import RedisClient
 
 
 class MessageRepository(ABC):
@@ -48,3 +50,22 @@ class MemoryMessageRepository(MessageRepository):
     async def get_messages(self, user_id: str) -> list[WebSocketMessage]:
         async with self.lock:
             return self.storage[user_id]
+
+
+class RedisMessageRepository(MessageRepository):
+    def __init__(self, redis_client: RedisClient):
+        self.redis = redis_client
+
+    async def save_message(self, user_id: str,
+                           message: WebSocketMessage) -> None:
+        redis = await self.redis.get_connection()
+        await redis.rpush(user_id, message.to_json())
+
+    async def get_messages(self, user_id: str) -> list[WebSocketMessage]:
+        redis = await self.redis.get_connection()
+        messages_json = await redis.lrange(user_id, 0, -1)
+        return [WebSocketMessage(**json.loads(msg)) for msg in messages_json]
+
+    async def delete_all_messages(self, user_id: str) -> None:
+        redis = await self.redis.get_connection()
+        await redis.delete(user_id)
