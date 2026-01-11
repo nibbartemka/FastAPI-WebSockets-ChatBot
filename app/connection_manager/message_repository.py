@@ -35,13 +35,16 @@ class DummyMessageRepository(MessageRepository):
 
 class MemoryMessageRepository(MessageRepository):
     def __init__(self) -> None:
-        self.storage: dict[str, list[WebSocketMessage]] = []
+        self.storage: dict[str, list[WebSocketMessage]] = {}
         self.lock: AsyncLock = AsyncLock()
 
     async def save_message(self, user_id: str,
                            message: WebSocketMessage) -> None:
         async with self.lock:
-            self.storage[user_id].append(message)
+            if user_id in self.storage:
+                self.storage[user_id].append(message)
+            else:
+                self.storage[user_id] = []
 
     async def delete_all_messages(self, user_id: str) -> None:
         async with self.lock:
